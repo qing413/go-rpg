@@ -1,0 +1,45 @@
+[
+  {
+    "id": "o01-q01",
+    "nodeId": "o01",
+    "title": "开局第一手应该下在哪里？",
+    "type": "quiz",
+    "board": { "size": 19, "stones": [], "question": "围棋开局「金角银边草肚皮」指的是什么优先级？" },
+    "options": ["先占角，再占边，最后中间", "先占中间，再占边，最后角", "先占边，再占角", "随便下哪儿都行"],
+    "answer": 0,
+    "hint": "角上最容易围地，效率最高。",
+    "hpDamage": 10
+  },
+  {
+    "id": "o02-q01",
+    "nodeId": "o02",
+    "title": "星位的落子在哪里？",
+    "type": "move",
+    "board": {
+      "size": 19,
+      "stones": [],
+      "question": "请落子到右上角星位（4-4点）"
+    },
+    "moves": [],
+    "answer": "Q4",
+    "correctMoves": ["Q4"],
+    "hint": "棋盘边缘数起第4条线的交叉点就是星位。右上角是Q4。",
+    "hpDamage": 10
+  },
+  {
+    "id": "o02-q02",
+    "nodeId": "o02",
+    "title": "三三在哪里？",
+    "type": "move",
+    "board": {
+      "size": 19,
+      "stones": [],
+      "question": "请落子到左上角三三（3-3点）"
+    },
+    "moves": [],
+    "answer": "C3",
+    "correctMoves": ["C3"],
+    "hint": "角上从边数第3条线的交叉点就是三三。左上角是C3。",
+    "hpDamage": 15
+  }
+]

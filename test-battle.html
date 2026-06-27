@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>战斗测试 v2</title>
+  <style>
+    body { background: #111; color: #fff; font-family: sans-serif; padding: 16px; }
+    button { padding: 12px 20px; margin: 4px; font-size: 16px; border-radius: 8px; border: none; cursor: pointer; }
+    .log { background: #000; color: #0f0; font-family: monospace; font-size: 12px; padding: 8px; margin: 8px 0; max-height: 200px; overflow-y: auto; white-space: pre-wrap; }
+    .hp-container { border: 1px solid #555; border-radius: 8px; padding: 8px; margin: 8px 0; }
+    .hp-fill { height: 20px; border-radius: 10px; }
+    #go-board-container { margin: 8px auto; max-width: 400px; }
+    .opt-btn { background: #333; color: #fff; border: 2px solid #666; }
+  </style>
+</head>
+<body>
+  <h1>🧪 战斗系统 v2 测试</h1>
+  <div id="log" class="log"></div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button onclick="runTest('c01')" style="background:#3b82f6;color:#fff;">认识气</button>
+    <button onclick="runTest('c02')" style="background:#3b82f6;color:#fff;">打吃与提子</button>
+    <button onclick="runTest('d01')" style="background:#f59e0b;color:#fff;">真眼与假眼</button>
+    <button onclick="runHardcoded()" style="background:#10b981;color:#fff;">🔬 硬编码题(跳过加载)</button>
+  </div>
+
+  <div class="hp-container">
+    <div style="display:flex;justify-content:space-between;"><span id="enemy-name">棋灵</span><span id="lives-count">❤️❤️❤️</span></div>
+    <div style="background:#374151;border-radius:10px;"><div id="enemy-hp-bar" class="hp-fill" style="background:linear-gradient(90deg,#ef4444,#f97316);width:100%;"></div></div>
+  </div>
+
+  <p id="battle-question" style="font-size:18px;font-weight:bold;text-align:center;"></p>
+  <p id="battle-subtitle" style="color:#9ca3af;font-size:14px;text-align:center;"></p>
+  <div id="go-board-container"></div>
+  <div id="battle-options" style="display:none;flex-wrap:wrap;justify-content:center;gap:8px;"></div>
+
+  <div class="hp-container">
+    <div style="display:flex;justify-content:space-between;"><span style="color:#93c5fd;">我方生命</span><span id="combo-display" style="display:none;color:#fbbf24;">🔥 <span id="combo-num"></span> COMBO</span></div>
+    <div style="background:#374151;border-radius:10px;"><div id="player-hp-bar" class="hp-fill" style="background:linear-gradient(90deg,#3b82f6,#06b6d4);width:100%;"></div></div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/board.js"></script>
+  <script src="js/battle.js"></script>
+  <script>
+    const L = document.getElementById('log');
+    function log(m) { L.textContent += m + '\n'; L.scrollTop = L.scrollHeight; console.log(m); }
+
+    // 简化 App（不依赖外部数据，直接 fetch）
+    window.App = {
+      save: Storage.load(),
+      mapData: null,
+      problems: {},
+      nodeDataRef: null,
+      navigate: function(){},
+      async loadMapData() {
+        log('📂 加载地图数据...');
+        const r = await fetch('data/map.json');
+        this.mapData = await r.json();
+        log('✅ 地图加载完成，regions: ' + this.mapData.regions.length);
+      },
+      async loadProblems(nodeId) {
+        if (this.problems[nodeId]) { log('📋 使用缓存: ' + nodeId); return this.problems[nodeId]; }
+        const prefix = nodeId.match(/^[a-z]+/)[0];
+        const m = {c:'capture',d:'lifedeath',o:'opening',m:'midgame',e:'endgame',j:'joseki',a:'arena'};
+        const file = m[prefix] || 'capture';
+        log('📥 fetch: data/problems/'+file+'.json');
+        const r = await fetch('data/problems/'+file+'.json');
+        const all = await r.json();
+        this.problems[nodeId] = all.filter(q => q.nodeId === nodeId);
+        log('✅ 加载了 ' + this.problems[nodeId].length + ' 题 for ' + nodeId);
+        return this.problems[nodeId];
+      },
+      isNodeUnlocked() { return true; },
+      getNodeStatus() { return 'unlocked'; },
+      completeNode(nodeId, xp) {
+        if (!this.save.completed.includes(nodeId)) this.save.completed.push(nodeId);
+        this.save.player.xp += xp; Storage.save(this.save);
+        log('🏆 完成节点: ' + nodeId);
+      },
+      recordMistake(nid, pid) { log('📝 记录错题: '+nid+'/'+pid); },
+      correctMistake(nid, pid) {}
+    };
+
+    async function runTest(nodeId) {
+      L.textContent = '';
+      log('=== 开始测试 nodeId=' + nodeId + ' ===');
+
+      try {
+        if (!App.mapData) { await App.loadMapData(); }
+
+        // 手动找到nodeData并设到App上（因为battle.js读App.mapData）
+        log('🔍 查找节点...');
+        let found = null;
+        for (const r of App.mapData.regions) {
+          for (const n of r.nodes) {
+            if (n.id === nodeId) { found = {...n, region: r}; break; }
+          }
+        }
+        log(found ? '✅ 找到: ' + found.name : '❌ 未找到节点!');
+        App.nodeDataRef = found;
+
+        log('⚔️ 调用 Battle.start...');
+        await Battle.start({nodeId: nodeId});
+        log('✅ Battle.start 完成');
+      } catch(e) {
+        log('💥 错误: ' + e.message);
+        log('Stack: ' + (e.stack || '').split('\n').slice(0,3).join('\n'));
+        alert('出错了: ' + e.message);
+      }
+    }
+
+    function runHardcoded() {
+      L.textContent = '';
+      log('=== 硬编码测试（完全跳过数据加载）===');
+
+      // 直接测 GoBoard 是否能渲染
+      log('初始化棋盘...');
+      try {
+        GoBoard.init('go-board-container', 9);
+        log('✅ GoBoard.init 完成');
+
+        // 放几颗棋子
+        GoBoard.placedStones = [
+          {x: 3, y: 3, color: 'black'},
+          {x: 3, y: 4, color: 'white'},
+          {x: 4, y: 3, color: 'white'},
+        ];
+        GoBoard._redrawStones();
+        log('✅ 放了3颗棋子');
+
+        document.getElementById('battle-question').textContent = '🔬 硬编码测试：棋盘应该显示了3颗棋子';
+        document.getElementById('battle-subtitle').textContent = '看到棋盘了吗？';
+        log('✅ 测试完成——棋盘应该可见');
+      } catch(e) {
+        log('💥 棋盘错误: ' + e.message);
+        alert('棋盘出错: ' + e.message);
+      }
+    }
+
+    log('✅ 页面就绪——v2测试');
+  </script>
+</body>
+</html>

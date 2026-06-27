@@ -1,0 +1,7 @@
+server/katago.exe
+server/cloudflared.exe
+server/models/
+server/logs/
+server/analysis_logs/
+*.zip
+.DS_Store

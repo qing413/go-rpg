@@ -1,0 +1,17 @@
+[
+  {
+    "id": "a01-q01", "nodeId": "a01",
+    "title": "13路棋盘：首手价值最大的位置",
+    "type": "move",
+    "board": {
+      "size": 13,
+      "stones": [],
+      "question": "在13路棋盘上，第一手下哪里价值最大？"
+    },
+    "moves": [],
+    "answer": "G4",
+    "correctMoves": ["G4", "G10"],
+    "hint": "13路棋盘，小目（3-4点）是最合适的，角部既不死板又有弹性。",
+    "hpDamage": 30
+  }
+]
